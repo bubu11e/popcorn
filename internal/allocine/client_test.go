@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/bubu11e/popcorn/version"
 )
 
 const onePageBody = `{
@@ -319,5 +321,25 @@ func TestGetShowtimesDirectorFallback(t *testing.T) {
 	}
 	if got[0].Movie.Poster != posterFallback {
 		t.Errorf("poster = %q, want fallback", got[0].Movie.Poster)
+	}
+}
+
+// allocine.fr answers 403 to Go's default "Go-http-client/1.1" User-Agent.
+func TestGetShowtimesSendsOwnUserAgent(t *testing.T) {
+	orig := version.Version
+	t.Cleanup(func() { version.Version = orig })
+	version.Version = "1.2.3"
+
+	var got string
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		got = r.UserAgent()
+		_, _ = fmt.Fprint(w, onePageBody)
+	})
+
+	if _, err := c.GetShowtimes(context.Background(), Theater{ID: "W8560"}, time.Now()); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if want := "Popcorn/1.2.3"; got != want {
+		t.Errorf("User-Agent = %q, want %q", got, want)
 	}
 }
