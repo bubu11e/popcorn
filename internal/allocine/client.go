@@ -11,6 +11,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/bubu11e/popcorn/version"
 )
 
 // These API messages indicate "no screenings", not an error condition.
@@ -18,6 +20,9 @@ const (
 	msgNoShowtime = "no.showtime.error"
 	msgNextOn     = "next.showtime.on"
 )
+
+// allocine.fr rejects Go's default User-Agent with a 403.
+func userAgent() string { return "Popcorn/" + version.Version }
 
 // Client fetches showtimes from allocine.fr.
 type Client struct {
@@ -118,6 +123,7 @@ func (c *Client) doRequest(ctx context.Context, url string) (*apiResponse, error
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("User-Agent", userAgent())
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
